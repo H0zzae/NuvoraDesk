@@ -46,7 +46,18 @@ code{font:13px ui-monospace,Menlo,monospace;background:var(--bg);padding:1px 5px
 .tree{font:13px/1.8 ui-monospace,Menlo,monospace;white-space:pre;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px}
 details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer;font-weight:500}
 @media(max-width:760px){.layout,.doc,.grid2{grid-template-columns:1fr}}
-.attach input[type=file]{padding:6px}
+.attach input[type=file]{padding:6px;color:var(--mut);cursor:pointer}
+/* 파일 선택 버튼: 기본 회색 버튼 대신 주요 버튼(.btn-p)과 같은 모양 */
+.attach input[type=file]::file-selector-button{font:inherit;font-weight:500;background:var(--acc);color:var(--surf);border:1px solid var(--acc);border-radius:6px;padding:6px 12px;margin-right:12px;cursor:pointer}
+.attach input[type=file]:hover::file-selector-button{filter:brightness(1.08)}
+.attach input[type=file]:disabled::file-selector-button{opacity:.45;cursor:not-allowed}
+/* 문의 등록처럼 폼 하나만 있는 화면: 가운데 정렬된 적당한 폭 */
+.page-narrow{max-width:760px;margin:0 auto}
+.form-panel{padding:24px 28px}
+.form-panel label:first-child{margin-top:0}
+.form-actions{margin-top:20px;display:flex;justify-content:flex-end}
+.form-actions .btn{padding:8px 20px}
+@media(max-width:760px){.form-panel{padding:18px}.form-actions .btn{width:100%}}
 .files{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
 .files li{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:6px;padding:4px 4px 4px 10px;font-size:14px;background:var(--surf)}
 .files li small{color:var(--mut);white-space:nowrap;padding-right:6px}

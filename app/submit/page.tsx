@@ -38,9 +38,10 @@ export default function Submit() {
   }
   return (
     <Guard>
+      <div className="page-narrow">
       <h1>문의 등록</h1>
       <p className="sub">문제를 자세히 적을수록 답변이 빨라집니다.</p>
-      <form className="panel" style={{ maxWidth: 640 }} onSubmit={submit}>
+      <form className="panel form-panel" onSubmit={submit}>
         <label htmlFor="s">제목</label>
         <input id="s" maxLength={60} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="예: CSV 파일 첨부가 실패합니다" />
         {errs.subject && <div className="err">{errs.subject}</div>}
@@ -50,13 +51,14 @@ export default function Submit() {
             {(["normal", "urgent", "high", "low"] as Priority[]).map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}</select></div>
         </div>
         <label htmlFor="b">내용</label>
-        <textarea id="b" rows={5} value={body} onChange={(e) => setBody(e.target.value)} placeholder="발생 시점, 화면에 표시된 메시지, 시도해 본 방법을 적어 주세요." />
+        <textarea id="b" rows={8} value={body} onChange={(e) => setBody(e.target.value)} placeholder="발생 시점, 화면에 표시된 메시지, 시도해 본 방법을 적어 주세요." />
         {errs.body && <div className="err">{errs.body}</div>}
         <label htmlFor="f">파일 첨부 (선택)</label>
         <AttachmentPicker id="f" files={files} onChange={setFiles} disabled={busy} />
         {errs.form && <div className="err">{errs.form}</div>}
-        <div style={{ marginTop: 16 }}><button className="btn btn-p" disabled={busy}>{busy && files.length ? "파일 올리는 중…" : "문의 제출"}</button></div>
+        <div className="form-actions"><button className="btn btn-p" disabled={busy}>{busy && files.length ? "파일 올리는 중…" : "문의 제출"}</button></div>
       </form>
+      </div>
     </Guard>
   );
 }
