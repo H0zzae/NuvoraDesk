@@ -61,9 +61,10 @@ begin
     cat := cats[1 + floor(random() * array_length(cats, 1))::int];
     subj := subjects -> cat ->> floor(random() * jsonb_array_length(subjects -> cat))::int;
     age_days := random() * 30;
-    -- 근무 시간(9~18시) 사이에 등록된 것처럼 맞춘다
-    created := date_trunc('day', now() - make_interval(secs => age_days * 86400))
-               + interval '9 hours' + make_interval(secs => random() * 9 * 3600);
+    -- 한국 시간 근무 시간(9~18시) 사이에 등록된 것처럼 맞춘다.
+    -- DB 세션 시간대는 UTC이므로, 한국 날짜의 자정을 구한 뒤 다시 한국 시간으로 해석해야 한다.
+    created := (date_trunc('day', (now() - make_interval(secs => age_days * 86400)) at time zone 'Asia/Seoul')
+                + interval '9 hours' + make_interval(secs => random() * 9 * 3600)) at time zone 'Asia/Seoul';
     if created > now() then created := now() - interval '1 hour'; end if;
 
     x := random();

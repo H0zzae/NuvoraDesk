@@ -7,7 +7,10 @@ import type { Role } from "@/lib/types";
 export default function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const { profile, loading } = useAuth();
   const router = useRouter();
-  useEffect(() => { if (!loading && !profile) router.replace("/login"); }, [loading, profile, router]);
+  useEffect(() => {
+    // 로그인 후 원래 보던 화면(예: 공유받은 티켓 링크)으로 돌아올 수 있게 경로를 넘긴다
+    if (!loading && !profile) router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  }, [loading, profile, router]);
   if (loading || !profile) return <p className="sub">불러오는 중…</p>;
   if (roles && !roles.includes(profile.role)) return <div className="callout">이 화면을 볼 권한이 없습니다. 상담원 또는 관리자 계정으로 로그인하세요.</div>;
   return <>{children}</>;

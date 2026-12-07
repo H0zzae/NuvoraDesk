@@ -1,19 +1,19 @@
 "use client";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Guard from "@/components/Guard";
 import AttachmentList from "@/components/AttachmentList";
 import AttachmentPicker from "@/components/AttachmentPicker";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
+import { copyText } from "@/lib/clipboard";
 import { attachmentFailMessage, loadAttachments, uploadAttachments } from "@/lib/attachments";
+import TicketFilterPanel from "@/components/TicketFilterPanel";
+import Pager, { PAGE_SIZES } from "@/components/Pager";
+import { isNarrow, scrollToEl } from "@/lib/ui";
+import { EMPTY_FILTER, applyFilter, type TicketFilter } from "@/lib/ticketFilter";
 import {
-  EMPTY_FILTER, SORT_LABEL, applyFilter, isFiltered, isRangeInvalid, lastDays, type SortKey, type TicketFilter,
-} from "@/lib/ticketFilter";
-
-const DATE_PRESETS: [string, number][] = [["오늘", 1], ["최근 7일", 7], ["최근 30일", 30]];
-import {
-  CATEGORIES, PRIORITY_LABEL, STATUS_LABEL, STATUS_NEXT, friendlyError,
+  PRIORITY_LABEL, STATUS_LABEL, STATUS_NEXT, friendlyError,
   type Attachment, type Message, type Priority, type Profile, type Status, type Ticket,
 } from "@/lib/types";
 
@@ -33,22 +33,74 @@ function TicketsView() {
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
   const [toast, setToast] = useState("");
+  const [loaded, setLoaded] = useState(false);
+
+  // 티켓을 고르면 주소창도 /tickets?id=번호로 맞춘다 (새로고침·주소 복사 시 같은 티켓이 열림)
+  function select(id: number) {
+    setSel(id);
+    window.history.replaceState(null, "", `/tickets?id=${id}`);
+    // 좁은 화면에서는 상세가 목록 아래에 있으므로 상세로 스크롤한다
+    if (isNarrow()) requestAnimationFrame(() => scrollToEl(detailRef.current));
+  }
+  const detailRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState(false);
+  async function copyLink() {
+    if (!ticket) return;
+    const ok = await copyText(`${window.location.origin}/tickets?id=${ticket.id}`);
+    flash(ok ? `#${ticket.id} 티켓 링크를 복사했습니다.` : "링크를 복사하지 못했습니다. 주소창의 주소를 복사해 주세요.");
+    if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1500); }
+  }
 
   const isStaff = profile?.role !== "customer";
   const isAdmin = profile?.role === "admin";
   const ticket = tickets.find((t) => t.id === sel) ?? null;
 
-  const [filter, setFilter] = useState<TicketFilter>(EMPTY_FILTER);
-  const setF = <K extends keyof TicketFilter>(k: K, v: TicketFilter[K]) => setFilter((f) => ({ ...f, [k]: v }));
+  // 기본값: 최신 등록순. 상담원·관리자는 '미완료(접수·진행 중)'로, 상담원은 추가로 '내 담당'으로 시작한다.
+  // 단, 공유 링크(?id=)로 들어온 경우에는 남의 티켓이거나 이미 해결된 티켓일 수 있으므로 조건 없이 시작한다.
+  const [filter, setFilter] = useState<TicketFilter>(() => {
+    const viaLink = Boolean(params.get("id"));
+    const role = profile?.role;
+    return {
+      ...EMPTY_FILTER,
+      assignee: role === "agent" && !viaLink ? "me" : "",
+      status: (role === "agent" || role === "admin") && !viaLink ? "open" : "",
+    };
+  });
   const shown = useMemo(() => applyFilter(tickets, filter, profile?.id), [tickets, filter, profile?.id]);
-  // 실제 데이터에 있는 유형도 목록에 포함한다 (기본 목록 밖의 값 대비)
-  const categories = useMemo(() => Array.from(new Set([...CATEGORIES, ...tickets.map((t) => t.category)])), [tickets]);
+
+  // 처음 열 때 선택된 티켓이 없으면, 필터가 적용된 목록의 첫 티켓을 보여 준다
+  useEffect(() => { if (loaded && sel === null && shown[0]) setSel(shown[0].id); }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 페이지네이션 (필터·정렬·페이지 크기가 바뀌면 1페이지로)
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [filter, pageSize]);
+  const totalPages = Math.max(1, Math.ceil(shown.length / pageSize));
+  const curPage = Math.min(page, totalPages);
+  const pageItems = shown.slice((curPage - 1) * pageSize, curPage * pageSize);
+  function goPage(p: number) {
+    setPage(p);
+    // 목록 맨 위가 화면 밖으로 올라가 있을 때만 목록 처음으로 스크롤
+    if (listRef.current && listRef.current.getBoundingClientRect().top < 0) scrollToEl(listRef.current);
+  }
+
+  // 링크(?id=)로 들어온 경우: 그 티켓이 있는 페이지를 열고, 좁은 화면이면 상세로 스크롤 (처음 한 번만)
+  const linkHandled = useRef(false);
+  useEffect(() => {
+    if (!loaded || linkHandled.current) return;
+    linkHandled.current = true;
+    if (!params.get("id")) return;
+    const i = shown.findIndex((t) => t.id === sel);
+    if (i >= 0) setPage(Math.floor(i / pageSize) + 1);
+    if (isNarrow()) setTimeout(() => scrollToEl(detailRef.current, false), 0);
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadTickets = useCallback(async () => {
     const { data } = await supabase.from("tickets").select("*").order("created_at", { ascending: false });
     const list = (data ?? []) as Ticket[];
     setTickets(list);
-    setSel((cur) => cur ?? list[0]?.id ?? null);
+    setLoaded(true);
   }, []);
   const loadMessages = useCallback(async (id: number) => {
     const [{ data }, atts] = await Promise.all([
@@ -98,77 +150,41 @@ function TicketsView() {
       <p className="sub">티켓을 선택해 상태, 담당자, 답변을 관리합니다.</p>
       {tickets.length === 0 && <div className="callout">등록된 티켓이 없습니다. 상단의 <b>문의 등록</b>에서 첫 문의를 등록해 보세요.</div>}
       {tickets.length > 0 && (
-        <form className="panel filters" role="search" aria-label="티켓 필터" onSubmit={(e) => e.preventDefault()}>
-          <div className="fq">
-            <label htmlFor="fq">검색</label>
-            <input id="fq" type="search" value={filter.q} onChange={(e) => setF("q", e.target.value)} placeholder="제목 또는 티켓 번호(#123)" />
-          </div>
-          <div><label htmlFor="fs">상태</label>
-            <select id="fs" value={filter.status} onChange={(e) => setF("status", e.target.value as TicketFilter["status"])}>
-              <option value="">전체</option>
-              <option value="open">미완료 (접수·진행 중)</option>
-              {(Object.keys(STATUS_LABEL) as Status[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-            </select></div>
-          <div><label htmlFor="fp">긴급도</label>
-            <select id="fp" value={filter.priority} onChange={(e) => setF("priority", e.target.value as TicketFilter["priority"])}>
-              <option value="">전체</option>
-              {(Object.keys(PRIORITY_LABEL) as Priority[]).map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
-            </select></div>
-          <div><label htmlFor="fc">문의 유형</label>
-            <select id="fc" value={filter.category} onChange={(e) => setF("category", e.target.value)}>
-              <option value="">전체</option>
-              {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select></div>
-          {isStaff && (
-            <div><label htmlFor="fa">담당자</label>
-              <select id="fa" value={filter.assignee} onChange={(e) => setF("assignee", e.target.value)}>
-                <option value="">전체</option>
-                <option value="me">내 담당</option>
-                <option value="none">미배정</option>
-                {agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-              </select></div>
-          )}
-          <div><label htmlFor="fo">정렬</label>
-            <select id="fo" value={filter.sort} onChange={(e) => setF("sort", e.target.value as SortKey)}>
-              {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
-            </select></div>
-          <fieldset className="fdate">
-            <legend>등록일</legend>
-            <div className="row">
-              <input id="ff" type="date" aria-label="등록일 시작" value={filter.from} max={filter.to || undefined}
-                onChange={(e) => setF("from", e.target.value)} />
-              <span aria-hidden="true">~</span>
-              <input id="ft" type="date" aria-label="등록일 끝" value={filter.to} min={filter.from || undefined}
-                onChange={(e) => setF("to", e.target.value)} />
-              {DATE_PRESETS.map(([label, days]) => {
-                const r = lastDays(days);
-                const on = filter.from === r.from && filter.to === r.to;
-                return <button key={label} type="button" className="btn btn-o" aria-pressed={on}
-                  onClick={() => setFilter((f) => ({ ...f, ...r }))}>{label}</button>;
-              })}
-              {(filter.from || filter.to) && <button type="button" className="btn" onClick={() => setFilter((f) => ({ ...f, from: "", to: "" }))}>기간 해제</button>}
-            </div>
-            {isRangeInvalid(filter) && <div className="err" role="alert">시작일이 종료일보다 늦습니다. 날짜를 다시 선택해 주세요. (기간 조건은 적용되지 않았습니다)</div>}
-          </fieldset>
-          <div className="fmeta">
-            <span role="status">{isFiltered(filter) ? `${shown.length}건 / 전체 ${tickets.length}건` : `전체 ${tickets.length}건`}</span>
-            {isFiltered(filter) && <button type="button" className="btn btn-o" onClick={() => setFilter((f) => ({ ...EMPTY_FILTER, sort: f.sort }))}>필터 초기화</button>}
-          </div>
-        </form>
+        <TicketFilterPanel tickets={tickets} shownCount={shown.length} filter={filter} setFilter={setFilter} staff={isStaff ? agents : undefined} />
       )}
       <div className="layout">
-        <div>
+        <div ref={listRef} className="tlist">
           {tickets.length > 0 && shown.length === 0 && <p className="hint">조건에 맞는 티켓이 없습니다. 필터를 바꾸거나 초기화해 보세요.</p>}
-          {shown.map((t) => (
-            <button key={t.id} className="tk" aria-pressed={t.id === sel} onClick={() => setSel(t.id)}>
+          {pageItems.map((t) => (
+            <button key={t.id} className="tk" aria-pressed={t.id === sel} onClick={() => select(t.id)}>
               <b>#{t.id} {t.subject}</b>
               <small><span className={`tag s-${t.status}`}>{STATUS_LABEL[t.status]}</span><span className={`tag p-${t.priority}`}>{PRIORITY_LABEL[t.priority]}</span>{nameOf(t.assignee_id)}</small>
             </button>
           ))}
+          <Pager total={shown.length} page={curPage} pageSize={pageSize} onPage={goPage} onPageSize={setPageSize} label="티켓 목록 페이지" />
         </div>
+        {loaded && sel !== null && !ticket && tickets.length > 0 && (
+          <div className="callout">#{sel} 티켓을 찾을 수 없거나 볼 권한이 없습니다. 목록에서 다른 티켓을 선택하세요.</div>
+        )}
         {ticket && (
-          <div className="panel">
-            <h2 style={{ marginTop: 0 }}>#{ticket.id} {ticket.subject}</h2>
+          <div className="panel tdetail" ref={detailRef}>
+            <button type="button" className="btn only-narrow back" onClick={() => scrollToEl(listRef.current)}>↑ 목록으로</button>
+            <div className="thead">
+              <h2 style={{ marginTop: 0 }}>#{ticket.id} {ticket.subject}</h2>
+              {isStaff && (
+                <button type="button" className="btn btn-o icon-btn" onClick={copyLink}
+                  aria-label={`#${ticket.id} 티켓 링크 복사`} data-tip={copied ? "복사됨" : "링크 복사"}>
+                  {copied ? (
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                    </svg>
+                  )}
+                </button>
+              )}
+            </div>
             <p className="hint">담당자 {nameOf(ticket.assignee_id)} · 등록 {new Date(ticket.created_at).toLocaleString("ko-KR")}</p>
             <div className="steps">{(Object.keys(STATUS_LABEL) as Status[]).map((s) => <span key={s} className={s === ticket.status ? "on" : ""}>{STATUS_LABEL[s]}</span>)}</div>
             {isStaff && (

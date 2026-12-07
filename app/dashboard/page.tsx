@@ -2,6 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Guard from "@/components/Guard";
+import TicketFilterPanel from "@/components/TicketFilterPanel";
+import Pager, { PAGE_SIZES } from "@/components/Pager";
+import { EMPTY_FILTER, applyFilter, type TicketFilter } from "@/lib/ticketFilter";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { computeStats, fmtHours, type Stats } from "@/lib/stats";
@@ -24,9 +27,14 @@ function Kpi({ value, label }: { value: string; label: string }) {
 
 // 한 상담원(또는 본인)의 상세 통계
 function AgentDetail({ stats, tickets }: { stats: Stats; tickets: Ticket[] }) {
-  const open = tickets
-    .filter((t) => t.status === "received" || t.status === "in_progress")
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  // 담당 티켓 목록: 티켓 관리와 같은 필터·정렬·페이지네이션 (담당자는 이미 정해져 있어 조건에서 뺀다)
+  const [filter, setFilter] = useState<TicketFilter>(EMPTY_FILTER);
+  const shown = useMemo(() => applyFilter(tickets, filter, undefined), [tickets, filter]);
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [filter, pageSize]);
+  const curPage = Math.min(page, Math.max(1, Math.ceil(shown.length / pageSize)));
+  const pageItems = shown.slice((curPage - 1) * pageSize, curPage * pageSize);
   if (!stats.total) return <div className="callout">담당 중인 티켓이 없습니다.</div>;
   return (
     <>
@@ -42,22 +50,27 @@ function AgentDetail({ stats, tickets }: { stats: Stats; tickets: Ticket[] }) {
         <div className="panel"><h3 style={{ marginTop: 0 }}>긴급도별</h3><Bars rows={stats.byPriority} /></div>
         <div className="panel"><h3 style={{ marginTop: 0 }}>문의 유형별</h3><Bars rows={stats.byCategory} /></div>
       </div>
-      <div className="panel" style={{ marginTop: 16 }}>
-        <h3 style={{ marginTop: 0 }}>미완료 티켓 ({open.length}건, 오래된 순)</h3>
-        {open.length === 0 ? <p className="hint">미완료 티켓이 없습니다.</p> : (
+      <h2>담당 티켓</h2>
+      <TicketFilterPanel tickets={tickets} shownCount={shown.length} filter={filter} setFilter={setFilter} label="담당 티켓 필터" />
+      <div className="panel">
+        {shown.length === 0 ? <p className="hint" style={{ margin: 0 }}>조건에 맞는 티켓이 없습니다. 필터를 바꾸거나 초기화해 보세요.</p> : (
           <div className="wrap"><table>
-            <thead><tr><th>번호</th><th>제목</th><th>상태</th><th>긴급도</th><th>등록</th></tr></thead>
-            <tbody>{open.map((t) => (
+            <thead><tr><th>번호</th><th>제목</th><th>상태</th><th>긴급도</th><th>유형</th><th>등록</th></tr></thead>
+            <tbody>{pageItems.map((t) => (
               <tr key={t.id}>
                 <td>#{t.id}</td>
                 <td><Link href={`/tickets?id=${t.id}`}>{t.subject}</Link></td>
                 <td><span className={`tag s-${t.status}`}>{STATUS_LABEL[t.status]}</span></td>
                 <td><span className={`tag p-${t.priority}`}>{PRIORITY_LABEL[t.priority]}</span></td>
+                <td>{t.category}</td>
                 <td>{new Date(t.created_at).toLocaleDateString("ko-KR")}</td>
               </tr>
             ))}</tbody>
           </table></div>
         )}
+        <div style={{ marginTop: 10 }}>
+          <Pager total={shown.length} page={curPage} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize} label="담당 티켓 페이지" />
+        </div>
       </div>
       <p className="hint" style={{ marginTop: 8 }}>평균 처리 시간은 해결·종료된 티켓의 등록 시각부터 마지막 변경 시각까지입니다.</p>
     </>
@@ -123,7 +136,7 @@ function DashboardView() {
         {selected && <button type="button" className="btn btn-o" onClick={() => setAgentId("")}>전체 보기로 돌아가기</button>}
       </div>
 
-      {selected ? <AgentDetail stats={stats} tickets={scoped} /> : (
+      {selected ? <AgentDetail key={selected.id} stats={stats} tickets={scoped} /> : (
         <>
           <div className="kpis">
             <Kpi value={`${stats.total}건`} label="전체 문의량" />
