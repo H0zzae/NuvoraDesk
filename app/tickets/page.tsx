@@ -7,7 +7,11 @@ import AttachmentPicker from "@/components/AttachmentPicker";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabase";
 import { attachmentFailMessage, loadAttachments, uploadAttachments } from "@/lib/attachments";
-import { EMPTY_FILTER, SORT_LABEL, applyFilter, isFiltered, type SortKey, type TicketFilter } from "@/lib/ticketFilter";
+import {
+  EMPTY_FILTER, SORT_LABEL, applyFilter, isFiltered, isRangeInvalid, lastDays, type SortKey, type TicketFilter,
+} from "@/lib/ticketFilter";
+
+const DATE_PRESETS: [string, number][] = [["오늘", 1], ["최근 7일", 7], ["최근 30일", 30]];
 import {
   CATEGORIES, PRIORITY_LABEL, STATUS_LABEL, STATUS_NEXT, friendlyError,
   type Attachment, type Message, type Priority, type Profile, type Status, type Ticket,
@@ -128,6 +132,24 @@ function TicketsView() {
             <select id="fo" value={filter.sort} onChange={(e) => setF("sort", e.target.value as SortKey)}>
               {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
             </select></div>
+          <fieldset className="fdate">
+            <legend>등록일</legend>
+            <div className="row">
+              <input id="ff" type="date" aria-label="등록일 시작" value={filter.from} max={filter.to || undefined}
+                onChange={(e) => setF("from", e.target.value)} />
+              <span aria-hidden="true">~</span>
+              <input id="ft" type="date" aria-label="등록일 끝" value={filter.to} min={filter.from || undefined}
+                onChange={(e) => setF("to", e.target.value)} />
+              {DATE_PRESETS.map(([label, days]) => {
+                const r = lastDays(days);
+                const on = filter.from === r.from && filter.to === r.to;
+                return <button key={label} type="button" className="btn btn-o" aria-pressed={on}
+                  onClick={() => setFilter((f) => ({ ...f, ...r }))}>{label}</button>;
+              })}
+              {(filter.from || filter.to) && <button type="button" className="btn" onClick={() => setFilter((f) => ({ ...f, from: "", to: "" }))}>기간 해제</button>}
+            </div>
+            {isRangeInvalid(filter) && <div className="err" role="alert">시작일이 종료일보다 늦습니다. 날짜를 다시 선택해 주세요. (기간 조건은 적용되지 않았습니다)</div>}
+          </fieldset>
           <div className="fmeta">
             <span role="status">{isFiltered(filter) ? `${shown.length}건 / 전체 ${tickets.length}건` : `전체 ${tickets.length}건`}</span>
             {isFiltered(filter) && <button type="button" className="btn btn-o" onClick={() => setFilter((f) => ({ ...EMPTY_FILTER, sort: f.sort }))}>필터 초기화</button>}

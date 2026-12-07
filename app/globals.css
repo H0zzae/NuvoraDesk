@@ -14,6 +14,10 @@ nav a:hover{color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 select,input,textarea{font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%}
 select:disabled{opacity:.6}
+/* 기본 화살표는 오른쪽 끝에 붙어 있어 직접 그린 화살표로 바꾸고 오른쪽 여백을 준다 */
+select{-webkit-appearance:none;appearance:none;padding-right:36px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);
+  background-position:calc(100% - 19px) 50%,calc(100% - 14px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 main{max-width:1060px;margin:0 auto;padding:24px 20px 60px}
 h1{font-size:22px;margin:0 0 4px;letter-spacing:-.02em}h2{font-size:17px;margin:28px 0 8px}h3{font-size:15px;margin:18px 0 6px}
 .sub{color:var(--mut);margin:0 0 20px}.hint{color:var(--mut);font-size:13px;margin:2px 0 0}
@@ -51,4 +55,10 @@ details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:4px 12px;align-items:end;margin-bottom:16px;padding:12px 16px 14px}
 .filters label{margin:6px 0 4px;font-size:13px}
 .filters .fq{grid-column:1/-1}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.linkish{font:inherit;background:none;border:0;padding:0;color:var(--acc);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:2px}
+.filters .fdate{grid-column:1/-1;border:0;padding:0;margin:0;min-width:0}
+.filters .fdate legend{font-weight:500;font-size:13px;margin:6px 0 4px;padding:0}
+.filters .fdate input[type=date]{width:auto;min-width:150px}
+.filters .fdate .btn[aria-pressed=true]{background:var(--acc-t);color:var(--acc);border-color:var(--acc)}
 .filters .fmeta{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--mut);font-size:13px;margin-top:8px}
