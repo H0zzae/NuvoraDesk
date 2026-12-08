@@ -4,8 +4,20 @@
     {
       "name": "dev",
       "runtimeExecutable": "bash",
-      "runtimeArgs": ["-lc", "npm run dev -- -p 3100"],
+      "runtimeArgs": [
+        "-lc",
+        "npm run dev -- -p 3100"
+      ],
       "port": 3100
+    },
+    {
+      "name": "docs",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-lc",
+        "npm --prefix docs-site start -- --no-open"
+      ],
+      "port": 3200
     }
   ]
 }

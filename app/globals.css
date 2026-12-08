@@ -90,3 +90,10 @@ details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .only-narrow{display:none}
 @media(max-width:760px){.only-narrow{display:inline-block}.tdetail .back{margin:-6px 0 6px -8px;color:var(--acc)}}
+/* 메일 발송 내역 */
+.mailmeta{display:grid;grid-template-columns:80px 1fr;gap:6px 12px;margin:0 0 14px;font-size:14px}
+.mailmeta dt{color:var(--mut)}.mailmeta dd{margin:0;overflow-wrap:anywhere}
+.mailtabs{justify-content:space-between;margin-bottom:10px}
+.mailtabs [role=tab][aria-selected=true]{background:var(--acc-t);color:var(--acc);border-color:var(--acc)}
+.mailframe{width:100%;height:760px;border:1px solid var(--line);border-radius:8px;background:#f4f6fa}
+.mailtext{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px;font-size:13px;line-height:1.7;margin:0}

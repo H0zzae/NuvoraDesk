@@ -1,0 +1,29 @@
+/* NuvoraDesk 앱과 같은 색·글꼴을 쓴다 (app/globals.css 참고) */
+:root {
+  --ifm-color-primary: #1f5fbf;
+  --ifm-color-primary-dark: #1c56ac;
+  --ifm-color-primary-darker: #1a51a2;
+  --ifm-color-primary-darkest: #164386;
+  --ifm-color-primary-light: #2268d2;
+  --ifm-color-primary-lighter: #246ddc;
+  --ifm-color-primary-lightest: #3d7fe3;
+  --ifm-font-family-base: "IBM Plex Sans KR", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+  --ifm-code-font-size: 92%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #6ea2f0;
+  --ifm-color-primary-dark: #5191ed;
+  --ifm-color-primary-darker: #4389ec;
+  --ifm-color-primary-darkest: #1a6fe6;
+  --ifm-color-primary-light: #8bb3f3;
+  --ifm-color-primary-lighter: #99bcf4;
+  --ifm-color-primary-lightest: #c3d8f9;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+}
+
+/* 한국어 본문 가독성 */
+.markdown { word-break: keep-all; line-height: 1.75; }
+.markdown table { display: table; width: 100%; }
+.markdown details { margin-bottom: 0.75rem; }

@@ -1,22 +1,11 @@
 "use client";
-import { useState } from "react";
-import { DOCS } from "@/lib/docs";
+import { useEffect } from "react";
+import { DOCS_URL } from "@/lib/links";
 
+// 문서는 별도 문서 사이트(docs-site)로 옮겼습니다. 예전 /docs 링크는 그쪽으로 보냅니다.
 export default function Docs() {
-  const [key, setKey] = useState("intro");
+  useEffect(() => { window.location.replace(DOCS_URL); }, []);
   return (
-    <>
-      <h1>NuvoraDesk 문서</h1>
-      <p className="sub">제품을 처음 쓰는 사람도 이해하도록 설계한 문서 세트입니다.</p>
-      <div className="doc">
-        <aside>{Object.entries(DOCS).map(([k, v]) => (
-          <button key={k} className="btn" aria-current={k === key} onClick={() => setKey(k)}>{v.title}</button>
-        ))}</aside>
-        <section className="panel">
-          <h2 style={{ marginTop: 0 }}>{DOCS[key].title}</h2>
-          <div dangerouslySetInnerHTML={{ __html: DOCS[key].html }} />
-        </section>
-      </div>
-    </>
+    <p className="sub">문서 사이트로 이동합니다. 이동하지 않으면 <a href={DOCS_URL}>여기</a>를 선택하세요.</p>
   );
 }
