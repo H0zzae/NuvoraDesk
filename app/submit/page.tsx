@@ -16,14 +16,17 @@ export default function Submit() {
   const [files, setFiles] = useState<File[]>([]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // 입력창을 한 번 거친 뒤 비어 있으면 안내 문구를 보여 준다.
+  const [touched, setTouched] = useState({ subject: false, body: false });
+  const subjectErr = touched.subject && !subject.trim() ? "제목을 입력해 주세요." : "";
+  const bodyErr = touched.body && !body.trim() ? "내용을 입력해 주세요." : "";
+  const ready = Boolean(subject.trim() && body.trim());
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const next: Record<string, string> = {};
-    if (!subject.trim()) next.subject = "제목을 입력해 주세요.";
-    if (!body.trim()) next.body = "내용을 입력해 주세요.";
-    setErrs(next);
-    if (Object.keys(next).length) return;
+    setTouched({ subject: true, body: true });
+    setErrs({});
+    if (!ready || busy) return;
     setBusy(true);
     const { data: t, error } = await supabase.from("tickets").insert({ subject: subject.trim(), category, priority }).select("id").single();
     if (error || !t) { setErrs({ form: friendlyError(error?.message ?? "문의를 등록하지 못했습니다.") }); setBusy(false); return; }
@@ -43,20 +46,22 @@ export default function Submit() {
       <p className="sub">문제를 자세히 적을수록 답변이 빨라집니다.</p>
       <form className="panel form-panel" onSubmit={submit}>
         <label htmlFor="s">제목</label>
-        <input id="s" maxLength={60} value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="예: CSV 파일 첨부가 실패합니다" />
-        {errs.subject && <div className="err">{errs.subject}</div>}
+        <input id="s" maxLength={60} value={subject} onChange={(e) => setSubject(e.target.value)} onBlur={() => setTouched((t) => ({ ...t, subject: true }))}
+          aria-invalid={Boolean(subjectErr)} aria-describedby={subjectErr ? "s-err" : undefined} placeholder="예: CSV 파일 첨부가 실패합니다" />
+        {subjectErr && <div id="s-err" className="err">{subjectErr}</div>}
         <div className="grid2">
           <div><label htmlFor="c">문의 유형</label><select id="c" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></div>
           <div><label htmlFor="p">긴급도</label><select id="p" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
             {(["normal", "urgent", "high", "low"] as Priority[]).map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}</select></div>
         </div>
         <label htmlFor="b">내용</label>
-        <textarea id="b" rows={8} value={body} onChange={(e) => setBody(e.target.value)} placeholder="발생 시점, 화면에 표시된 메시지, 시도해 본 방법을 적어 주세요." />
-        {errs.body && <div className="err">{errs.body}</div>}
+        <textarea id="b" rows={8} value={body} onChange={(e) => setBody(e.target.value)} onBlur={() => setTouched((t) => ({ ...t, body: true }))}
+          aria-invalid={Boolean(bodyErr)} aria-describedby={bodyErr ? "b-err" : undefined} placeholder="발생 시점, 화면에 표시된 메시지, 시도해 본 방법을 적어 주세요." />
+        {bodyErr && <div id="b-err" className="err">{bodyErr}</div>}
         <label htmlFor="f">파일 첨부 (선택)</label>
         <AttachmentPicker id="f" files={files} onChange={setFiles} disabled={busy} />
         {errs.form && <div className="err">{errs.form}</div>}
-        <div className="form-actions"><button className="btn btn-p" disabled={busy}>{busy && files.length ? "파일 올리는 중…" : "문의 제출"}</button></div>
+        <div className="form-actions"><button className="btn btn-p" disabled={busy || !ready}>{busy && files.length ? "파일 올리는 중…" : "문의 제출"}</button></div>
       </form>
       </div>
     </Guard>

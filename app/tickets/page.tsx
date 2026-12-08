@@ -32,6 +32,9 @@ function TicketsView() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState("");
+  const [replyTouched, setReplyTouched] = useState(false);
+  const [replyErr, setReplyErr] = useState("");
+  const replyEmptyErr = replyTouched && !reply.trim() ? "내용을 입력해 주세요." : "";
   const [toast, setToast] = useState("");
   const [loaded, setLoaded] = useState(false);
 
@@ -119,7 +122,7 @@ function TicketsView() {
   useEffect(() => {
     if (!ticket) return;
     setStatus(ticket.status); setAssignee(ticket.assignee_id ?? ""); setPriority(ticket.priority); setErr("");
-    setFiles([]);
+    setFiles([]); setReplyTouched(false); setReplyErr("");
     loadMessages(ticket.id);
   }, [ticket?.id, ticket?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -134,12 +137,13 @@ function TicketsView() {
   }
   async function send(kind: "customer" | "agent" | "note") {
     if (!ticket || sending) return;
-    if (!reply.trim()) return flash("내용을 입력해 주세요.");
+    setReplyErr("");
+    if (!reply.trim()) { setReplyTouched(true); return; }
     setSending(true);
     const { data: m, error } = await supabase.from("ticket_messages").insert({ ticket_id: ticket.id, kind, body: reply.trim() }).select("id").single();
-    if (error || !m) { setSending(false); return flash(friendlyError(error?.message ?? "메시지를 저장하지 못했습니다.")); }
+    if (error || !m) { setSending(false); return setReplyErr(friendlyError(error?.message ?? "메시지를 저장하지 못했습니다.")); }
     const failed = files.length ? await uploadAttachments(ticket.id, m.id, files) : [];
-    setReply(""); setFiles([]); setSending(false);
+    setReply(""); setFiles([]); setSending(false); setReplyTouched(false);
     flash(failed.length ? attachmentFailMessage(failed) : kind === "note" ? "내부 메모를 저장했습니다." : "답변을 보냈습니다.");
     loadMessages(ticket.id);
   }
@@ -221,12 +225,15 @@ function TicketsView() {
             ) : (
               <>
                 <label htmlFor="rb">{isStaff ? "답변 작성" : "추가 문의"}</label>
-                <textarea id="rb" rows={3} value={reply} onChange={(e) => setReply(e.target.value)} />
+                <textarea id="rb" rows={3} value={reply} onChange={(e) => setReply(e.target.value)} onBlur={() => setReplyTouched(true)}
+                  aria-invalid={Boolean(replyEmptyErr)} aria-describedby={replyEmptyErr ? "rb-err" : undefined} />
+                {replyEmptyErr && <div id="rb-err" className="err">{replyEmptyErr}</div>}
                 <label htmlFor="rf">파일 첨부 (선택)</label>
                 <AttachmentPicker id="rf" files={files} onChange={setFiles} disabled={sending} />
+                {replyErr && <div className="err">{replyErr}</div>}
                 <div className="row" style={{ marginTop: 8 }}>
-                  <button className="btn btn-p" disabled={sending} onClick={() => send(isStaff ? "agent" : "customer")}>{sending ? "보내는 중…" : isStaff ? "고객에게 답변" : "보내기"}</button>
-                  {isStaff && <button className="btn btn-o" disabled={sending} onClick={() => send("note")}>내부 메모로 저장</button>}
+                  <button className="btn btn-p" disabled={sending || !reply.trim()} onClick={() => send(isStaff ? "agent" : "customer")}>{sending ? "보내는 중…" : isStaff ? "고객에게 답변" : "보내기"}</button>
+                  {isStaff && <button className="btn btn-o" disabled={sending || !reply.trim()} onClick={() => send("note")}>내부 메모로 저장</button>}
                 </div>
               </>
             )}
