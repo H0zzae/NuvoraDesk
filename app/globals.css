@@ -97,3 +97,4 @@ details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer
 .mailtabs [role=tab][aria-selected=true]{background:var(--acc-t);color:var(--acc);border-color:var(--acc)}
 .mailframe{width:100%;height:760px;border:1px solid var(--line);border-radius:8px;background:#f4f6fa}
 .mailtext{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px;font-size:13px;line-height:1.7;margin:0}
+.mailsamples{margin-bottom:10px}.mailsamples .btn[aria-pressed=true]{background:var(--acc-t);color:var(--acc);border-color:var(--acc)}
