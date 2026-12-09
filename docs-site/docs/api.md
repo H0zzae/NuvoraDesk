@@ -57,3 +57,5 @@ Content-Type: application/json
 | 400 | `closed tickets cannot be changed` | 종료된 티켓은 변경할 수 없습니다. 새 티켓을 생성하세요. |
 | 401 | `JWT expired` | 액세스 토큰이 만료되었습니다. 다시 로그인하세요. |
 | 403 | `only admins can change the assignee` | 관리자 계정으로 요청하세요. |
+| 403 | `only the assignee can modify this ticket` | 다른 상담원이 담당하는 티켓입니다. 담당자나 관리자 계정으로 요청하세요. |
+| 403 | `only the assignee can reply to the customer` | 다른 상담원이 담당하는 티켓에는 고객 답변(`kind: agent`)을 남길 수 없습니다. 내부 메모(`kind: note`)는 남길 수 있습니다. |

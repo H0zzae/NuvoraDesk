@@ -58,6 +58,8 @@ function TicketsView() {
   const isStaff = profile?.role !== "customer";
   const isAdmin = profile?.role === "admin";
   const ticket = tickets.find((t) => t.id === sel) ?? null;
+  // 담당자가 정해진 티켓은 그 담당자와 관리자만 상태·우선순위 변경과 고객 답변을 할 수 있다 (DB에서도 강제)
+  const isOwner = Boolean(ticket && (isAdmin || !ticket.assignee_id || ticket.assignee_id === profile?.id));
 
   // 기본값: 최신 등록순. 상담원·관리자는 '미완료(접수·진행 중)'로, 상담원은 추가로 '내 담당'으로 시작한다.
   // 단, 공유 링크(?id=)로 들어온 경우에는 남의 티켓이거나 이미 해결된 티켓일 수 있으므로 조건 없이 시작한다.
@@ -107,7 +109,7 @@ function TicketsView() {
   }, []);
   const loadMessages = useCallback(async (id: number) => {
     const [{ data }, atts] = await Promise.all([
-      supabase.from("ticket_messages").select("*").eq("ticket_id", id).order("created_at"),
+      supabase.from("ticket_messages").select("*,author:profiles(name)").eq("ticket_id", id).order("created_at"),
       loadAttachments(id),
     ]);
     setMessages((data ?? []) as Message[]);
@@ -191,11 +193,14 @@ function TicketsView() {
             </div>
             <p className="hint">담당자 {nameOf(ticket.assignee_id)} · 등록 {new Date(ticket.created_at).toLocaleString("ko-KR")}</p>
             <div className="steps">{(Object.keys(STATUS_LABEL) as Status[]).map((s) => <span key={s} className={s === ticket.status ? "on" : ""}>{STATUS_LABEL[s]}</span>)}</div>
+            {isStaff && !isOwner && (
+              <div className="callout">담당자({nameOf(ticket.assignee_id)})만 상태·우선순위를 바꾸고 고객에게 답변할 수 있습니다. 내부 메모는 남길 수 있습니다.</div>
+            )}
             {isStaff && (
               <>
                 <div className="grid2">
                   <div><label htmlFor="st">상태 변경</label>
-                    <select id="st" value={status} onChange={(e) => setStatus(e.target.value as Status)}>
+                    <select id="st" value={status} disabled={!isOwner} onChange={(e) => setStatus(e.target.value as Status)}>
                       <option value={ticket.status}>{STATUS_LABEL[ticket.status]}</option>
                       {STATUS_NEXT[ticket.status].map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
                     </select></div>
@@ -204,18 +209,22 @@ function TicketsView() {
                       <option value="">미배정</option>{agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select></div>
                   <div><label htmlFor="pr">우선순위</label>
-                    <select id="pr" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
+                    <select id="pr" value={priority} disabled={!isOwner} onChange={(e) => setPriority(e.target.value as Priority)}>
                       {(Object.keys(PRIORITY_LABEL) as Priority[]).map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
                     </select></div>
                 </div>
                 {err && <div className="err">{err}</div>}
-                <div style={{ marginTop: 10 }}><button className="btn btn-p" onClick={apply}>변경 저장</button></div>
+                <div style={{ marginTop: 10 }}><button className="btn btn-p" disabled={!isOwner} onClick={apply}>변경 저장</button></div>
               </>
             )}
             <h3>대화 내역</h3>
             {messages.map((m) => (
               <div key={m.id} className={`msg ${m.kind === "note" ? "note" : m.kind === "agent" ? "agent" : ""}`}>
-                <small>{m.kind === "note" ? "내부 메모 (고객에게 보이지 않음)" : m.kind === "agent" ? "상담원" : "고객"} · {new Date(m.created_at).toLocaleString("ko-KR")}</small>
+                <small>
+                  {m.kind === "note"
+                    ? <>내부 메모 · <b className="author">{m.author?.name ?? "알 수 없음"}{m.author_id === profile?.id && " (나)"}</b> (고객에게 보이지 않음)</>
+                    : m.kind === "agent" ? "상담원" : "고객"} · {new Date(m.created_at).toLocaleString("ko-KR")}
+                </small>
                 <div style={{ whiteSpace: "pre-wrap" }}>{m.body}</div>
                 <AttachmentList items={attachments.filter((a) => a.message_id === m.id)} />
               </div>
@@ -224,7 +233,7 @@ function TicketsView() {
               <p className="hint">종료된 티켓에는 답변을 추가할 수 없습니다. 새 문의를 등록해 주세요.</p>
             ) : (
               <>
-                <label htmlFor="rb">{isStaff ? "답변 작성" : "추가 문의"}</label>
+                <label htmlFor="rb">{!isStaff ? "추가 문의" : isOwner ? "답변 작성" : "내부 메모 작성"}</label>
                 <textarea id="rb" rows={3} value={reply} onChange={(e) => setReply(e.target.value)} onBlur={() => setReplyTouched(true)}
                   aria-invalid={Boolean(replyEmptyErr)} aria-describedby={replyEmptyErr ? "rb-err" : undefined} />
                 {replyEmptyErr && <div id="rb-err" className="err">{replyEmptyErr}</div>}
@@ -232,8 +241,10 @@ function TicketsView() {
                 <AttachmentPicker id="rf" files={files} onChange={setFiles} disabled={sending} />
                 {replyErr && <div className="err">{replyErr}</div>}
                 <div className="row" style={{ marginTop: 8 }}>
-                  <button className="btn btn-p" disabled={sending || !reply.trim()} onClick={() => send(isStaff ? "agent" : "customer")}>{sending ? "보내는 중…" : isStaff ? "고객에게 답변" : "보내기"}</button>
-                  {isStaff && <button className="btn btn-o" disabled={sending || !reply.trim()} onClick={() => send("note")}>내부 메모로 저장</button>}
+                  {(!isStaff || isOwner) && (
+                    <button className="btn btn-p" disabled={sending || !reply.trim()} onClick={() => send(isStaff ? "agent" : "customer")}>{sending ? "보내는 중…" : isStaff ? "고객에게 답변" : "보내기"}</button>
+                  )}
+                  {isStaff && <button className={`btn ${isOwner ? "btn-o" : "btn-p"}`} disabled={sending || !reply.trim()} onClick={() => send("note")}>내부 메모로 저장</button>}
                 </div>
               </>
             )}
