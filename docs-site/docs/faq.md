@@ -1,5 +1,5 @@
 ---
-sidebar_position: 7
+sidebar_position: 8
 title: FAQ 및 문제 해결 가이드
 description: 자주 겪는 문제와 해결 방법을 모았습니다.
 ---
@@ -10,13 +10,6 @@ description: 자주 겪는 문제와 해결 방법을 모았습니다.
 <summary>문의 등록이 실패해요</summary>
 
 **문의 제출** 버튼이 눌리지 않으면 제목과 내용이 모두 입력되었는지 확인하세요. 공백만 입력한 경우도 빈 값으로 처리됩니다. 로그인 세션이 만료되었다면 다시 로그인한 뒤 시도하세요.
-
-</details>
-
-<details>
-<summary>담당자가 지정되지 않았어요</summary>
-
-현재 버전에서는 관리자가 직접 담당자를 지정합니다. 관리자에게 요청하세요.
 
 </details>
 

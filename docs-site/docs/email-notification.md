@@ -1,5 +1,5 @@
 ---
-sidebar_position: 6
+sidebar_position: 7
 title: 알림 메일
 description: 답변 등록과 상태 변경 때 고객에게 보내는 알림 메일의 동작 방식, 템플릿 구성, 실제 발송 연동 방법을 설명합니다.
 ---
@@ -32,7 +32,7 @@ description: 답변 등록과 상태 변경 때 고객에게 보내는 알림 �
 
 메일은 데이터베이스 트리거가 만듭니다. 답변 알림은 `private.queue_reply_email`, 상태 변경은 `private.queue_status_email`이 담당합니다. 화면이 아니라 API로 답변을 등록하거나 상태를 바꿔도 똑같이 기록됩니다.
 
-## 발송 내역 보기 (관리자)
+## 발송 내역 보기 (관리자만 가능)
 
 1. 관리자 계정으로 로그인합니다.
 2. 상단 메뉴에서 **메일 발송 내역**을 선택합니다.
@@ -93,15 +93,3 @@ description: 답변 등록과 상태 변경 때 고객에게 보내는 알림 �
 
 템플릿 코드는 저장소의 `lib/email/` 폴더에 있습니다. 공통 틀은 `layout.ts`, 답변 알림은 `ticketReply.ts`, 상태 변경은 `ticketStatus.ts`입니다.
 
-## 실제 발송 연동하기
-
-실제로 보내려면 다음 작업을 추가합니다.
-
-1. 메일 발송 서비스(Resend, Amazon SES 등)를 준비하고 발신 도메인을 인증합니다.
-2. `email_outbox`에서 `status = 'simulated'`(또는 별도의 `queued`) 행을 읽어 `template` 값에 맞는 템플릿으로 HTML·텍스트를 만든 뒤 발송하는 서버 작업(Supabase Edge Function, cron 등)을 만듭니다.
-3. 발송 결과에 따라 `status`를 `sent` 또는 `failed`로 바꿉니다.
-4. 메일 속 링크 주소는 앱의 `NEXT_PUBLIC_APP_URL` 환경변수로 지정합니다.
-
-:::warning[주의]
-메일 서비스의 API 키는 서버 작업에만 두고, 브라우저에서 실행되는 앱 코드나 `NEXT_PUBLIC_` 환경변수에는 절대 넣지 마세요.
-:::
