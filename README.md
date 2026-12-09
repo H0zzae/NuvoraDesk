@@ -11,7 +11,7 @@ Next.js (TypeScript) + Supabase (Postgres, Auth, RLS).
 
 ## 권한 부여
 가입시에는 customer로 자동 가입됩니다.
-Supabase SQL Editor에서 승격가능합니다.
+관리자는 앱의 **사용자 권한** 화면(`/users`)에서 역할을 바꿀 수 있습니다. 첫 관리자만 Supabase SQL Editor에서 지정합니다.
     update public.profiles set role = 'admin' where id = '사용자 UUID';
 
 ## 데이터베이스 규칙 (DB에서 강제)

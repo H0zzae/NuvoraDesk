@@ -5,7 +5,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "IBM Plex San
 header{position:sticky;top:0;z-index:5;background:var(--surf);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px 20px}
 .logo{font-weight:700;font-size:18px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}.logo i{font-style:normal;color:var(--acc)}
 nav{display:flex;gap:4px;flex:1;overflow-x:auto}
-nav a{color:var(--mut);padding:6px 12px;border-radius:6px;text-decoration:none}
+nav a{color:var(--mut);padding:6px 12px;border-radius:6px;text-decoration:none;white-space:nowrap}
 nav a[aria-current=true]{background:var(--acc-t);color:var(--acc);font-weight:500}
 nav a:hover{color:var(--ink)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -98,3 +98,15 @@ details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer
 .mailframe{width:100%;height:760px;border:1px solid var(--line);border-radius:8px;background:#f4f6fa}
 .mailtext{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px;font-size:13px;line-height:1.7;margin:0}
 .mailsamples{margin-bottom:10px}.mailsamples .btn[aria-pressed=true]{background:var(--acc-t);color:var(--acc);border-color:var(--acc)}
+/* 사용자 권한 */
+.ufilters{display:grid;grid-template-columns:2fr 1fr;gap:4px 12px;margin-bottom:4px}
+.ufilters label{margin:0 0 4px;font-size:13px}
+.ok{color:var(--ok);font-size:13px;margin:8px 0 0;min-height:1.4em}
+.ublock{display:block}
+.utable td{vertical-align:middle}
+.utable tr.pending{background:var(--acc-t)}
+.uchange{display:flex;gap:6px;align-items:center}
+.uchange select{width:auto;min-width:104px}
+.uchange .btn{white-space:nowrap}
+.r-customer{color:var(--mut)}.r-agent{color:var(--acc)}.r-admin{color:var(--warn)}
+@media(max-width:760px){.ufilters{grid-template-columns:1fr}}

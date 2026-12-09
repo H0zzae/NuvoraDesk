@@ -29,6 +29,10 @@ export function friendlyError(message: string): string {
   if (message.includes("closed tickets cannot be changed")) return "종료된 티켓은 변경할 수 없습니다.";
   if (message.includes("closed tickets cannot receive")) return "종료된 티켓에는 답변을 추가할 수 없습니다. 새 문의를 등록해 주세요.";
   if (message.includes("invalid status transition")) return "허용되지 않는 상태 변경입니다. 접수 → 진행 중 → 해결 → 종료 순서로 변경하세요.";
+  if (message.includes("cannot change your own role")) return "본인의 역할은 바꿀 수 없습니다. 다른 관리자에게 요청하세요.";
+  const open = message.match(/user has (\d+) open assigned tickets/);
+  if (open) return `담당 중인 미완료 티켓이 ${open[1]}건 있어 고객으로 바꿀 수 없습니다. 티켓 관리에서 먼저 담당자를 바꾸세요.`;
+  if (message.includes("only admins can list users")) return "사용자 목록은 관리자만 볼 수 있습니다.";
   if (message.includes("only admins")) return "담당자는 관리자만 변경할 수 있습니다.";
   if (message.includes("row-level security")) return "이 작업을 할 권한이 없습니다.";
   return message;
