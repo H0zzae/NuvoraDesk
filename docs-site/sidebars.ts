@@ -13,7 +13,7 @@ const sidebars: SidebarsConfig = {
       type: 'category',
       label: '사용 가이드',
       collapsed: false,
-      items: ['user-guide', 'admin-guide'],
+      items: ['user-guide', 'agent-guide', 'admin-guide'],
     },
     {
       type: 'category',

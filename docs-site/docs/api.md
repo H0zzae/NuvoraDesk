@@ -1,5 +1,5 @@
 ---
-sidebar_position: 5
+sidebar_position: 6
 title: API 기술 문서
 description: Supabase REST API로 티켓을 생성·조회·변경하는 방법과 오류 응답을 설명합니다.
 ---
