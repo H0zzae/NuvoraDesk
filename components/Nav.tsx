@@ -12,7 +12,7 @@ export default function Nav() {
   const router = useRouter();
   const items = [["/submit", "문의 등록"], ["/tickets", "티켓 관리"]];
   if (profile && profile.role !== "customer") items.push(["/dashboard", "통계 대시보드"]);
-  if (profile?.role === "admin") items.push(["/emails", "메일 발송 내역"]);
+  if (profile?.role === "admin") items.push(["/emails", "메일 발송 내역"], ["/users", "사용자 권한"]);
   return (
     <header>
       <Link href="/" className="logo">Nuvora<i>Desk</i></Link>
