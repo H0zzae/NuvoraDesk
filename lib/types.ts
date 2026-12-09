@@ -8,7 +8,10 @@ export interface Ticket {
   id: number; subject: string; category: string; priority: Priority; status: Status;
   customer_id: string; assignee_id: string | null; created_at: string; updated_at: string;
 }
-export interface Message { id: number; ticket_id: number; author_id: string; kind: Kind; body: string; created_at: string }
+export interface Message {
+  id: number; ticket_id: number; author_id: string; kind: Kind; body: string; created_at: string;
+  author?: { name: string } | null; // 작성자 프로필 (상담원·관리자만 읽을 수 있음, 고객에게는 null)
+}
 export interface Attachment {
   id: number; ticket_id: number; message_id: number; uploader_id: string;
   path: string; name: string; mime_type: string; size_bytes: number; created_at: string;
@@ -29,6 +32,8 @@ export function friendlyError(message: string): string {
   if (message.includes("closed tickets cannot be changed")) return "종료된 티켓은 변경할 수 없습니다.";
   if (message.includes("closed tickets cannot receive")) return "종료된 티켓에는 답변을 추가할 수 없습니다. 새 문의를 등록해 주세요.";
   if (message.includes("invalid status transition")) return "허용되지 않는 상태 변경입니다. 접수 → 진행 중 → 해결 → 종료 순서로 변경하세요.";
+  if (message.includes("only the assignee can modify")) return "담당자만 이 티켓의 상태와 우선순위를 바꿀 수 있습니다. 내부 메모로 의견을 남겨 주세요.";
+  if (message.includes("only the assignee can reply")) return "담당자만 고객에게 답변할 수 있습니다. 내부 메모로 의견을 남겨 주세요.";
   if (message.includes("cannot change your own role")) return "본인의 역할은 바꿀 수 없습니다. 다른 관리자에게 요청하세요.";
   const open = message.match(/user has (\d+) open assigned tickets/);
   if (open) return `담당 중인 미완료 티켓이 ${open[1]}건 있어 고객으로 바꿀 수 없습니다. 티켓 관리에서 먼저 담당자를 바꾸세요.`;

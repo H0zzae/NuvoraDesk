@@ -110,3 +110,4 @@ details{border-bottom:1px solid var(--line);padding:8px 0}summary{cursor:pointer
 .uchange .btn{white-space:nowrap}
 .r-customer{color:var(--mut)}.r-agent{color:var(--acc)}.r-admin{color:var(--warn)}
 @media(max-width:760px){.ufilters{grid-template-columns:1fr}}
+.msg .author{font-weight:500;color:var(--ink)}
